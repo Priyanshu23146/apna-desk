@@ -1,93 +1,141 @@
-import React from "react";
-import { Globe, PlusCircle, Building2, CreditCard } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { LogOut } from "lucide-react";
+import API from "../api";
+import SuperAdminPanel from "../components/SuperAdminPanel";
+import OnboardClientModal from "../components/OnboardClientModal";
 
-interface Props {
-  clients?: any[];
-  setIsOnboardClientOpen?: (val: boolean) => void;
-  setClientGeneratedCreds?: (val: any) => void;
-  handleUpgrade?: (clientId: number) => void; // 👈 New prop added
+interface Client {
+  id: number;
+  name: string;
+  users?: { name: string; email: string }[];
+  subscriptions?: { plan: string }[];
 }
 
-const SuperAdminPanel: React.FC<Props> = ({
-  clients = [], // Agar undefined aaya, toh isko empty array maan lo
-  setIsOnboardClientOpen = () => {}, // Agar function nahi aaya, toh khali function chala do
-  setClientGeneratedCreds = () => {},
-  handleUpgrade = () => {},
-}) => {
+export default function SuperAdmin() {
+  const navigate = useNavigate();
+  const [clients, setClients] = useState<Client[]>([]);
+  const [isOnboardClientOpen, setIsOnboardClientOpen] = useState(false);
+  const [clientOrgName, setClientOrgName] = useState("");
+  const [clientOrgCode, setClientOrgCode] = useState("");
+  const [clientAdminName, setClientAdminName] = useState("");
+  const [clientAdminEmail, setClientAdminEmail] = useState("");
+  const [isOnboardingClient, setIsOnboardingClient] = useState(false);
+  const [clientGeneratedCreds, setClientGeneratedCreds] = useState<{
+    email: string;
+    pass: string;
+  } | null>(null);
+
+  const fetchClients = useCallback(async () => {
+    try {
+      const { data } = await API.get<{ organizations: Client[] }>(
+        "/superadmin/clients",
+      );
+      setClients(data.organizations);
+    } catch (error) {
+      console.error("Failed to fetch clients:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchClients();
+  }, [fetchClients]);
+
+  const handleOnboardClient = async (e: FormEvent) => {
+    e.preventDefault();
+    setIsOnboardingClient(true);
+    try {
+      const { data } = await API.post("/auth/onboard", {
+        organizationName: clientOrgName.trim(),
+        organizationCode: clientOrgCode.trim(),
+        adminName: clientAdminName.trim(),
+        adminEmail: clientAdminEmail.trim(),
+      });
+      setClientGeneratedCreds({ email: data.adminEmail, pass: data.tempPassword });
+      setClientOrgName("");
+      setClientOrgCode("");
+      setClientAdminName("");
+      setClientAdminEmail("");
+      void fetchClients();
+    } catch (error: any) {
+      const fieldErrors = error.response?.data?.errors;
+      const details = fieldErrors
+        ? (Object.values(fieldErrors).flat() as string[]).join("\n")
+        : "";
+      window.alert(
+        details ||
+          error.response?.data?.message ||
+          "Failed to onboard client.",
+      );
+    } finally {
+      setIsOnboardingClient(false);
+    }
+  };
+
+  const handleUpgrade = async (clientId: number) => {
+    try {
+      await API.put(`/superadmin/clients/${clientId}/upgrade`, { plan: "PRO" });
+      void fetchClients();
+    } catch (error) {
+      console.error("Upgrade failed:", error);
+      window.alert("Failed to upgrade plan.");
+    }
+  };
+
+  const handleDelete = async (clientId: number) => {
+    if (!window.confirm("Delete this organization and ALL its data? This cannot be undone.")) return;
+    try {
+      await API.delete(`/superadmin/clients/${clientId}`);
+      void fetchClients();
+    } catch (error) {
+      console.error("Delete failed:", error);
+      window.alert("Failed to delete organization.");
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
+  };
+
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-          <Globe className="h-7 w-7 text-indigo-600" /> B2B Client Management
-        </h2>
-        {/* Onboard Button is already functional here */}
+    <div className="min-h-screen bg-slate-50 p-6 sm:p-10">
+      <div className="max-w-6xl mx-auto flex justify-end mb-2">
         <button
-          onClick={() => {
-            setIsOnboardClientOpen(true);
-            setClientGeneratedCreds(null);
-          }}
-          className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow-sm font-medium flex items-center gap-2"
+          onClick={handleLogout}
+          className="flex items-center gap-2 text-sm text-slate-600 hover:text-red-600 transition"
         >
-          <PlusCircle className="h-5 w-5" /> Onboard New Client
+          <LogOut className="h-4 w-4" /> Log out
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {clients.length === 0 ? (
-          <p className="text-slate-500 col-span-3">No clients onboarded yet.</p>
-        ) : (
-          clients.map((client) => (
-            <div
-              key={client.id}
-              className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition"
-            >
-              <div className="bg-neutral-950 p-4 flex justify-between items-center">
-                <h3 className="font-bold text-white flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-indigo-400" />{" "}
-                  {client.name}
-                </h3>
-                <span className="bg-indigo-500/20 text-indigo-300 text-xs px-2 py-1 rounded font-semibold border border-indigo-500/30">
-                  Active
-                </span>
-              </div>
-              <div className="p-5 space-y-4">
-                <div>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Organization Admin
-                  </p>
-                  {client.users && client.users.length > 0 ? (
-                    <p className="text-sm font-medium text-slate-700">
-                      {client.users[0].name} <br />
-                      <span className="text-slate-500 font-normal">
-                        {client.users[0].email}
-                      </span>
-                    </p>
-                  ) : (
-                    <p className="text-sm text-amber-600 font-medium italic">
-                      No Admin Assigned
-                    </p>
-                  )}
-                </div>
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 flex justify-between items-center">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
-                    <CreditCard className="h-4 w-4 text-indigo-500" />
-                    Plan: {client.subscriptions?.[0]?.plan || "FREE"}
-                  </div>
-                  {/* 👇 Upgrade Button Made Functional */}
-                  <button
-                    onClick={() => handleUpgrade(client.id)}
-                    className="text-indigo-600 hover:text-indigo-800 text-sm font-bold transition px-3 py-1 bg-indigo-50 rounded-md hover:bg-indigo-100"
-                  >
-                    Upgrade to PRO
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+      <SuperAdminPanel
+        clients={clients}
+        setIsOnboardClientOpen={setIsOnboardClientOpen}
+        setClientGeneratedCreds={setClientGeneratedCreds}
+        handleUpgrade={handleUpgrade}
+        handleDelete={handleDelete}
+      />
+
+      <OnboardClientModal
+        isOpen={isOnboardClientOpen}
+        onClose={() => {
+          setIsOnboardClientOpen(false);
+          setClientGeneratedCreds(null);
+        }}
+        clientOrgName={clientOrgName}
+        setClientOrgName={setClientOrgName}
+        clientOrgCode={clientOrgCode}
+        setClientOrgCode={setClientOrgCode}
+        clientAdminName={clientAdminName}
+        setClientAdminName={setClientAdminName}
+        clientAdminEmail={clientAdminEmail}
+        setClientAdminEmail={setClientAdminEmail}
+        isOnboardingClient={isOnboardingClient}
+        clientGeneratedCreds={clientGeneratedCreds}
+        onSubmit={handleOnboardClient}
+      />
     </div>
   );
-};
-
-export default SuperAdminPanel;
+}

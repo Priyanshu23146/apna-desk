@@ -3,6 +3,7 @@ import API from "../api";
 import AssignAdminModal from "../components/AssignAdminModal";
 import MemberDashboard from "../components/MemberDashboard";
 import AdminPanel from "../components/AdminPanel";
+import { Navigate } from "react-router-dom";
 
 interface Department {
   id: number;
@@ -144,6 +145,14 @@ export default function Dashboard() {
       </>
     );
   }
+
+  if (user?.role === "SUPER_ADMIN") {
+  return <Navigate to="/super-admin" replace />;
+}
+
+if (user?.role === "DEPT_ADMIN") {
+  return <Navigate to="/admin" replace />;
+}
 
   return <div>Unauthorized</div>;
 }

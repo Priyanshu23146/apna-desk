@@ -192,7 +192,11 @@ export const onboardClient = async (
     const hashedPassword = await bcrypt.hash(tempPassword, SALT_ROUNDS);
 
     const newOrg = await prisma.organization.create({
-      data: { name: organizationName, domain: organizationCode },
+      data: {
+  name: organizationName,
+  domain: organizationCode,
+  subscriptions: { create: { plan: "FREE" } },
+},
     });
 
     const newAdmin = await prisma.user.create({

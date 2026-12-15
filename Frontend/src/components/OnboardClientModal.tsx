@@ -6,6 +6,8 @@ interface Props {
   onClose: () => void;
   clientOrgName: string;
   setClientOrgName: (val: string) => void;
+  clientOrgCode: string;
+  setClientOrgCode: (val: string) => void;
   clientAdminName: string;
   setClientAdminName: (val: string) => void;
   clientAdminEmail: string;
@@ -20,6 +22,8 @@ const OnboardClientModal: React.FC<Props> = ({
   onClose,
   clientOrgName,
   setClientOrgName,
+  clientOrgCode,
+  setClientOrgCode,
   clientAdminName,
   setClientAdminName,
   clientAdminEmail,
@@ -78,6 +82,20 @@ const OnboardClientModal: React.FC<Props> = ({
                 required
                 value={clientOrgName}
                 onChange={(e) => setClientOrgName(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Organization Code
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                placeholder="e.g. abc-college (members use this to sign up)"
+                value={clientOrgCode}
+                onChange={(e) => setClientOrgCode(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
