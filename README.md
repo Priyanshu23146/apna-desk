@@ -220,7 +220,7 @@ Also restrict CORS in `Backend/src/index.ts` to your Vercel domain instead of al
 
 ## 🌐 Live Demo & Screenshots
 
-**Live URL:** [https://your-project.vercel.app](https://your-project.vercel.app) *(replace with your Vercel URL)*
+**Live URL:** [![Live Demo](https://img.shields.io/badge/Live_Demo-apna--deskk.vercel.app-success?logo=vercel)](https://apna-deskk.vercel.app) *(replace with your Vercel URL)*
 
 | Landing Page | Member Dashboard |
 | :---: | :---: |
